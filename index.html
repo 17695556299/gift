@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>这里有一份心意</title>
+    <style>
+        /* 全局样式重置 */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body, html {
+            height: 100%;
+            background-color: #FFD1DC; /* 保持粉色背景 */
+            font-family: -apple-system, "PingFang SC", sans-serif;
+            overflow: hidden; /* 禁止整个页面滚动，长文区域单独滚动 */
+        }
+
+        /* 容器通用样式，让所有画面重叠在一起，方便切换 */
+        .stage-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: opacity 0.8s ease-in-out; /* 切换时的淡入淡出效果 */
+            padding: 20px;
+        }
+
+        /* 用于隐藏界面的类 */
+        .hidden {
+            opacity: 0;
+            pointer-events: none; /* 隐藏后不可点击 */
+            z-index: -1;
+        }
+
+        /* 大标题样式 */
+        h1 {
+            color: #444;
+            font-size: 28px;
+            margin-bottom: 40px;
+            font-weight: normal;
+        }
+
+        /* 按钮通用样式 */
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.1s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* “可以”按钮样式 */
+        #yes-btn {
+            background-color: #FF8DA1;
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 141, 161, 0.4);
+        }
+        #yes-btn:active { transform: scale(0.96); }
+
+        /* “不可以”按钮样式 - 初始状态 */
+        #no-btn {
+            background-color: #fff;
+            color: #999;
+            border: 2px solid #eee;
+            position: relative; /* 为了让 JS 控制它的位置 */
+            transition: all 0.3s ease; /* 让它跳动时看起来滑顺点 */
+        }
+
+        /* 第二个画面：喜欢你的超大字 */
+        .big-love-text {
+            font-size: 40px;
+            color: #FF6B81;
+            font-weight: bold;
+            animation: heartbeat 1.5s infinite; /* 加了个心跳动画 */
+        }
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* 第三个画面：长文区域 */
+        #letter-box {
+            background-color: rgba(255, 255, 255, 0.8);
+            width: 90%;
+            max-height: 70%; /* 限制高度，超过则滚动 */
+            overflow-y: auto; /* 允许垂直滚动 */
+            padding: 25px;
+            border-radius: 20px;
+            text-align: left;
+            font-size: 17px;
+            line-height: 1.8;
+            color: #555;
+            /* 增加滚动条美化（仅部分浏览器有效，不强求） */
+            scrollbar-width: thin;
+            scrollbar-color: #FF8DA1 transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgm" loop preload="auto">
+        <source src="" type="audio/mpeg">
+        你的浏览器不支持音频播放。
+    </audio>
+    <div id="stage-1" class="stage-container">
+        <h1>你可以和我一直在一起吗？</h1>
+        <div>
+            <button id="yes-btn" class="btn">可以！</button>
+            <button id="no-btn" class="btn">不可以</button>
+        </div>
+    </div>
+
+
+    <div id="stage-2" class="stage-container hidden">
+        <h1 class="big-love-text">喜欢你！</h1>
+    </div>
+
+
+    <div id="stage-3" class="stage-container hidden">
+        <div id="letter-box">
+            <p>亲爱的：</p >
+            <br>
+            <p>终于点到这里啦。</p >
+            <p>刚才那个“不可以”按钮是不是很气人？哈哈，就像我不想让你离开我一样。</p >
+            <p>我知道最近你只能待在家里，我也很难受不能陪在你身边。我不擅长才艺，吉他没学会，画画也不行，能做的好像只有这个。</p >
+            <p>背景音乐选了《如果可以》，不知道你喜不喜欢。我想把我想说的话都放在这首歌里。</p >
+            <p>（在这里继续写你想对她说的话，可以写很长，这个框可以滚动的...）</p >
+            <p>期待和你见面的那一天。</p >
+            <br>
+            <p style="text-align: right;">—— 一直在的XX</p >
+            </div>
+    </div>
+
+
+    <script>
+        // 获取DOM元素
+        const stage1 = document.getElementById('stage-1');
+        const stage2 = document.getElementById('stage-2');
+        const stage3 = document.getElementById('stage-3');
+        const yesBtn = document.getElementById('yes-btn');
+        const noBtn = document.getElementById('no-btn');
+        const bgm = document.getElementById('bgm');
+
+        // --- 核心交互1：点不到的“不可以”按钮 ---
+        function moveButton() {
+            // 计算屏幕内的随机坐标
+            // 减去按钮自身的宽高，确保不会跳出屏幕外
+            const padding = 20;
+            const maxX = window.innerWidth - noBtn.offsetWidth - padding;
+            const maxY = window.innerHeight - noBtn.offsetHeight - padding;
+            
+            const randomX = Math.random() * maxX;
+            const randomY = Math.random() * maxY;
+
+            // 设置为固定定位，才能满屏幕乱跑
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+        }
+
+        // 电脑端用鼠标移入触发
+        noBtn.addEventListener('mouseover', moveButton);
+        // 手机端用手指触摸触发 (touchstart反应更快)
+        noBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault(); // 防止触发点击
+            moveButton();
+        });
+
+
+        // --- 核心交互2：点击“可以”后的流程 ---
+        yesBtn.addEventListener('click', function() {
+            // 1. 【关键】尝试播放背景音乐
+            // iOS要求必须在用户交互时触发播放
+            bgm.play().then(() => {
+                console.log("BGM started successfully");
+            }).catch(error => {
+                console.log("BGM autoplay blocked, trying again slightly later:", error);
+                // 有些极端情况可能需要更强的引导，但通常点击事件足够了
+            });
+
+            // 2. 隐藏界面1，显示界面2（喜欢你）
+            stage1.classList.add('hidden');
+            stage2.classList.remove('hidden');
+
+            // 3. 设置定时器，2.5秒后自动跳转到界面3（长文）
+            setTimeout(() => {
+                stage2.classList.add('hidden');
+                stage3.classList.remove('hidden');
+            }, 2500); // 2500毫秒 = 2.5秒，你可以调整这个时间
+        });
+
+        // 防止iOS微信滑动橡皮筋效果，增加沉浸感
+        document.body.addEventListener('touchmove', function (e) {
+            // 只有在不是长文区域滑动时才阻止，保证长文可以滚动
+            if (!e.target.closest('#letter-box')) {
+                e.preventDefault();
+            }
+        }, {passive: false}); 
+
+    </script>
+
+</body>
+</html>
